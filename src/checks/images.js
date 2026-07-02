@@ -1,6 +1,7 @@
 "use strict";
 
-const browserFetch = require( "../lib/browserFetch" );
+const browserFetch = require( "../lib/browserFetch" ),
+      { confidenceForStatus } = require( "../lib/classify" );
 
 async function checkImages( pages, pagePool, opts = {} ) {
   const { timeoutMs = 15000 } = opts,
@@ -14,17 +15,17 @@ async function checkImages( pages, pagePool, opts = {} ) {
       const raw = img.raw;
 
       if ( raw == null || raw.trim() === "" ) {
-        issues.push( { category: "images", severity: "error", page: pageUrl, target: "(empty)", message: `<img src=""> — empty image src`, meta: {} } );
+        issues.push( { category: "images", severity: "error", page: pageUrl, target: "(empty)", message: `<img src=""> — empty image src`, confidence: "high", meta: {} } );
         continue;
       }
 
       if ( raw.trim().toLowerCase() === "undefined" ) {
-        issues.push( { category: "images", severity: "error", page: pageUrl, target: raw, message: `<img src="undefined"> — likely a template bug`, meta: {} } );
+        issues.push( { category: "images", severity: "error", page: pageUrl, target: raw, message: `<img src="undefined"> — likely a template bug`, confidence: "high", meta: {} } );
         continue;
       }
 
       if ( !img.resolved ) {
-        issues.push( { category: "images", severity: "error", page: pageUrl, target: raw, message: `Malformed image URL: ${ raw }`, meta: {} } );
+        issues.push( { category: "images", severity: "error", page: pageUrl, target: raw, message: `Malformed image URL: ${ raw }`, confidence: "high", meta: {} } );
         continue;
       }
 
@@ -38,17 +39,17 @@ async function checkImages( pages, pagePool, opts = {} ) {
 
     for ( const pageUrl of referencingPages ) {
       if ( !result.ok ) {
-        issues.push( { category: "images", severity: "error", page: pageUrl, target: url, message: `Image failed to load: ${ result.status || result.error }`, meta: { status: result.status } } );
+        issues.push( { category: "images", severity: "error", page: pageUrl, target: url, message: `Image failed to load: ${ result.status || result.error }`, confidence: confidenceForStatus( result.status ), meta: { status: result.status } } );
         continue;
       }
 
       if ( result.redirectChain.length > 1 ) {
-        issues.push( { category: "images", severity: "warning", page: pageUrl, target: url, message: `Image redirects ${ result.redirectChain.length } times before loading`, meta: { redirectChain: result.redirectChain } } );
+        issues.push( { category: "images", severity: "warning", page: pageUrl, target: url, message: `Image redirects ${ result.redirectChain.length } times before loading`, confidence: "high", meta: { redirectChain: result.redirectChain } } );
       }
 
       const contentLength = result.headers && Number( result.headers[ "content-length" ] );
       if ( contentLength === 0 ) {
-        issues.push( { category: "images", severity: "error", page: pageUrl, target: url, message: "Image has zero content-length", meta: {} } );
+        issues.push( { category: "images", severity: "error", page: pageUrl, target: url, message: "Image has zero content-length", confidence: "high", meta: {} } );
       }
     }
   } ) );

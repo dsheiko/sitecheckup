@@ -1,6 +1,7 @@
 "use strict";
 
-const { normalizeLink, getFragment, isSameOrigin, isHttpUrl } = require( "../lib/urls" );
+const { normalizeLink, getFragment, isSameOrigin, isHttpUrl } = require( "../lib/urls" ),
+      { confidenceForStatus } = require( "../lib/classify" );
 
 const NON_NAVIGATIONAL = /^(mailto:|tel:|javascript:|#)/i;
 
@@ -17,7 +18,7 @@ function checkLinks( pages, origin ) {
       if ( !raw || NON_NAVIGATIONAL.test( raw ) ) { continue; }
 
       if ( !link.resolved ) {
-        issues.push( { category: "links", severity: "error", page: pageUrl, target: raw, message: `Malformed URL: ${ raw }`, meta: {} } );
+        issues.push( { category: "links", severity: "error", page: pageUrl, target: raw, message: `Malformed URL: ${ raw }`, confidence: "high", meta: { snippet: link.text, html: link.html } } );
         continue;
       }
 
@@ -35,12 +36,28 @@ function checkLinks( pages, origin ) {
 
       if ( targetRecord.error || ( targetRecord.status && targetRecord.status !== 200 ) ) {
         const label = targetRecord.status || "unreachable";
-        issues.push( { category: "links", severity: "error", page: pageUrl, target: targetKey, message: `Broken internal link (${ label })`, meta: { status: targetRecord.status } } );
+        issues.push( {
+          category: "links",
+          severity: "error",
+          page: pageUrl,
+          target: targetKey,
+          message: `Broken internal link (${ label })`,
+          confidence: confidenceForStatus( targetRecord.status ),
+          meta: { status: targetRecord.status, snippet: link.text, html: link.html },
+        } );
         continue;
       }
 
       if ( fragment && targetRecord.anchorIds && !targetRecord.anchorIds.includes( fragment ) ) {
-        issues.push( { category: "links", severity: "error", page: pageUrl, target: `${ targetKey }#${ fragment }`, message: `Anchor missing: #${ fragment }`, meta: { fragment } } );
+        issues.push( {
+          category: "links",
+          severity: "error",
+          page: pageUrl,
+          target: `${ targetKey }#${ fragment }`,
+          message: `Anchor missing: #${ fragment }`,
+          confidence: "high",
+          meta: { fragment, snippet: link.text, html: link.html },
+        } );
       }
     }
   }

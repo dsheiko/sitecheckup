@@ -25,7 +25,16 @@ const EXTENSION_CONTENT_TYPES = {
         mp4: [ "video/mp4" ],
         webm: [ "video/webm" ],
         webmanifest: [ "application/manifest+json" ],
+        xml: [ "application/xml", "text/xml" ],
+        rss: [ "application/rss+xml", "application/xml", "text/xml" ],
+        atom: [ "application/atom+xml", "application/xml", "text/xml" ],
+        txt: [ "text/plain" ],
       },
+
+      // Bot-protection and rate-limiting responses (999, 401, 403, 429) say nothing about
+      // whether the resource actually exists, unlike a clean 404/500 — callers use this to
+      // flag those issues as needing manual verification instead of treating them as confirmed.
+      LOW_CONFIDENCE_STATUSES = new Set( [ 401, 403, 429, 999 ] ),
 
       IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif|svg|ico)$/i,
       FONT_EXT = /\.(woff2?|ttf|eot)$/i,
@@ -49,12 +58,22 @@ const EXTENSION_CONTENT_TYPES = {
         return expectedList.some( ( expected ) => mime === expected );
       },
 
+      // Pages whose extension declares a non-HTML type (feeds, sitemaps, manifests, ...)
+      // shouldn't be run through HTML-only checks like canonical tags or content-type
+      // mismatch — that's expected content, not a defect.
+      isHtmlUrl = ( url ) => {
+        const expected = expectedContentTypes( url );
+        return !expected || expected.includes( "text/html" );
+      },
+
+      confidenceForStatus = ( status ) => ( LOW_CONFIDENCE_STATUSES.has( status ) ? "low" : "high" ),
+
       classifyNavigationError = ( message ) => {
         if ( !message ) { return "dead"; }
-        if ( /timeout/i.test( message ) ) { return "timeout"; }
-        if ( /ERR_TOO_MANY_REDIRECTS/i.test( message ) ) { return "circular"; }
-        if ( /ERR_CERT|ERR_SSL|SSL_PROTOCOL_ERROR/i.test( message ) ) { return "ssl"; }
-        if ( /ERR_NAME_NOT_RESOLVED|ENOTFOUND/i.test( message ) ) { return "dns"; }
+        if ( /timeout|ETIMEDOUT|ESOCKETTIMEDOUT/i.test( message ) ) { return "timeout"; }
+        if ( /ERR_TOO_MANY_REDIRECTS|too many redirects/i.test( message ) ) { return "circular"; }
+        if ( /ERR_CERT|ERR_SSL|SSL_PROTOCOL_ERROR|ERR_TLS|CERT_HAS_EXPIRED|UNABLE_TO_VERIFY_LEAF_SIGNATURE|SELF_SIGNED_CERT|DEPTH_ZERO_SELF_SIGNED_CERT/i.test( message ) ) { return "ssl"; }
+        if ( /ERR_NAME_NOT_RESOLVED|ENOTFOUND|EAI_AGAIN/i.test( message ) ) { return "dns"; }
         return "dead";
       };
 
@@ -63,6 +82,8 @@ module.exports = {
   expectedContentTypes,
   contentTypeMatches,
   classifyNavigationError,
+  isHtmlUrl,
+  confidenceForStatus,
   IMAGE_EXT,
   FONT_EXT,
   VIDEO_EXT,

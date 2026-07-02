@@ -43,6 +43,19 @@ class PagePool {
       this.onProgress( { completed: this.completed, total: this.total, label } );
     }
   }
+
+  async withSlot( fn, label ) {
+    this.total++;
+    this.onProgress( { completed: this.completed, total: this.total, label } );
+    await this.acquireSlot();
+    try {
+      return await fn();
+    } finally {
+      this.releaseSlot();
+      this.completed++;
+      this.onProgress( { completed: this.completed, total: this.total, label } );
+    }
+  }
 }
 
 module.exports = PagePool;

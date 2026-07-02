@@ -1,6 +1,7 @@
 "use strict";
 
-const browserFetch = require( "../lib/browserFetch" );
+const browserFetch = require( "../lib/browserFetch" ),
+      { confidenceForStatus } = require( "../lib/classify" );
 
 const ICON_FIELDS = [
   { field: "favicon", label: "favicon" },
@@ -29,7 +30,7 @@ async function checkFaviconsAndIcons( pages, pagePool, opts = {} ) {
     const result = await browserFetch( pagePool, url, { timeoutMs, waitUntil: "domcontentloaded", blockSubresources: true } );
     if ( !result.ok ) {
       for ( const pageUrl of referencingPages ) {
-        issues.push( { category: "icons", severity: "error", page: pageUrl, target: url, message: `${ label } failed to load: ${ result.status || result.error }`, meta: { status: result.status } } );
+        issues.push( { category: "icons", severity: "error", page: pageUrl, target: url, message: `${ label } failed to load: ${ result.status || result.error }`, confidence: confidenceForStatus( result.status ), meta: { status: result.status } } );
       }
     }
   } ) );

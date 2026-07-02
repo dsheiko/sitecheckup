@@ -1,6 +1,7 @@
 "use strict";
 
-const browserFetch = require( "../lib/browserFetch" );
+const browserFetch = require( "../lib/browserFetch" ),
+      { confidenceForStatus } = require( "../lib/classify" );
 
 const YOUTUBE_RE = /(^|\.)youtube\.com$|(^|\.)youtu\.be$/i,
       VIMEO_RE = /(^|\.)vimeo\.com$/i;
@@ -48,6 +49,7 @@ async function checkVideo( pages, pagePool, opts = {} ) {
           page: pageUrl,
           target: url,
           message: `${ kind } video unreachable: ${ result.status || result.error }`,
+          confidence: confidenceForStatus( result.status ),
           meta: { kind, status: result.status },
         } );
       }

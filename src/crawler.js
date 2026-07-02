@@ -1,6 +1,7 @@
 "use strict";
 
-const { normalizeLink, toOrigin, isSameOrigin, isHttpUrl } = require( "./lib/urls" );
+const { normalizeLink, toOrigin, isSameOrigin, isHttpUrl } = require( "./lib/urls" ),
+      { isHtmlUrl } = require( "./lib/classify" );
 
 function extractPageData( page ) {
   return page.evaluate( () => {
@@ -9,9 +10,13 @@ function extractPageData( page ) {
       try { return new URL( url, document.baseURI ).href; } catch ( e ) { return null; }
     };
 
+    const snippet = ( value, max ) => ( value ? value.replace( /\s+/g, " " ).trim().slice( 0, max ) : "" );
+
     const links = Array.from( document.querySelectorAll( "a[href]" ) ).map( ( a ) => ( {
             raw: a.getAttribute( "href" ),
             resolved: abs( a.getAttribute( "href" ) ),
+            text: snippet( a.textContent, 120 ),
+            html: snippet( a.outerHTML, 300 ),
           } ) ),
 
           images = Array.from( document.querySelectorAll( "img" ) ).map( ( img ) => ( {
@@ -103,6 +108,12 @@ async function crawlPage( browser, url, { timeout, waitMs } ) {
     await page.setExtraHTTPHeaders( { "Accept-Language": "en-US,en;q=0.9" } );
     const response = await page.goto( url, { waitUntil: "networkidle2", timeout: timeout * 1000 } );
 
+    // Scroll to the bottom so widgets that mount on scroll/viewport-intersection
+    // (lazy-loaded iframes, comment widgets, etc.) get a chance to appear before
+    // the DOM is snapshotted — otherwise their content looks "missing".
+    await page.evaluate( () => window.scrollTo( 0, document.body.scrollHeight ) ).catch( () => {} );
+    await new Promise( ( r ) => setTimeout( r, 300 ) );
+
     if ( waitMs > 0 ) { await new Promise( ( r ) => setTimeout( r, waitMs ) ); }
 
     const domData = await extractPageData( page ),
@@ -160,7 +171,7 @@ async function crawlSite( browser, startUrl, opts = {} ) {
       } else if ( depth === undefined || currentDepth < depth ) {
         for ( const link of record.links ) {
           const resolved = link.resolved;
-          if ( !resolved || !isHttpUrl( resolved ) || !isSameOrigin( resolved, origin ) ) { continue; }
+          if ( !resolved || !isHttpUrl( resolved ) || !isSameOrigin( resolved, origin ) || !isHtmlUrl( resolved ) ) { continue; }
           const normalized = normalizeLink( resolved );
           if ( !discovered.has( normalized ) ) {
             discovered.add( normalized );

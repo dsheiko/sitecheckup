@@ -1,7 +1,8 @@
 "use strict";
 
 const browserFetch = require( "../lib/browserFetch" ),
-      { EMBED_EXT } = require( "../lib/classify" );
+      httpFetch = require( "../lib/httpFetch" ),
+      { EMBED_EXT, confidenceForStatus } = require( "../lib/classify" );
 
 const YOUTUBE_RE = /(^|\.)youtube\.com$|(^|\.)youtu\.be$/i,
       VIMEO_RE = /(^|\.)vimeo\.com$/i;
@@ -18,33 +19,43 @@ function isVideoProvider( url ) {
 async function checkEmbeds( pages, pagePool, opts = {} ) {
   const { timeoutMs = 15000 } = opts,
         issues = [],
-        targets = new Map();
+        // Direct file links (pdf/zip/mp3/...) are download-oriented — servers commonly send
+        // them as application/octet-stream or with Content-Disposition: attachment, which
+        // makes headless Chrome abort navigation the same way it does for fonts. Iframe
+        // embeds are full pages, so they're checked with a real browser for an accurate read.
+        fileTargets = new Map(),
+        iframeTargets = new Map();
 
-  const addTarget = ( url, pageUrl ) => {
-    if ( !targets.has( url ) ) { targets.set( url, [] ); }
-    targets.get( url ).push( pageUrl );
+  const addTarget = ( map, url, pageUrl ) => {
+    if ( !map.has( url ) ) { map.set( url, [] ); }
+    map.get( url ).push( pageUrl );
   };
 
   for ( const [ pageUrl, record ] of pages ) {
     if ( record.error ) { continue; }
 
     for ( const link of record.links || [] ) {
-      if ( link.resolved && EMBED_EXT.test( link.resolved ) ) { addTarget( link.resolved, pageUrl ); }
+      if ( link.resolved && EMBED_EXT.test( link.resolved ) ) { addTarget( fileTargets, link.resolved, pageUrl ); }
     }
 
     for ( const src of record.iframes || [] ) {
-      if ( !isVideoProvider( src ) ) { addTarget( src, pageUrl ); }
+      if ( !isVideoProvider( src ) ) { addTarget( iframeTargets, src, pageUrl ); }
     }
   }
 
-  await Promise.all( Array.from( targets.entries() ).map( async ( [ url, referencingPages ] ) => {
-    const result = await browserFetch( pagePool, url, { timeoutMs, waitUntil: "domcontentloaded", blockSubresources: true } );
+  const checkWith = ( fetcher, fetchOpts ) => async ( [ url, referencingPages ] ) => {
+    const result = await fetcher( pagePool, url, fetchOpts );
     if ( !result.ok ) {
       for ( const pageUrl of referencingPages ) {
-        issues.push( { category: "embeds", severity: "error", page: pageUrl, target: url, message: `Embedded resource unreachable: ${ result.status || result.error }`, meta: { status: result.status } } );
+        issues.push( { category: "embeds", severity: "error", page: pageUrl, target: url, message: `Embedded resource unreachable: ${ result.status || result.error }`, confidence: confidenceForStatus( result.status ), meta: { status: result.status } } );
       }
     }
-  } ) );
+  };
+
+  await Promise.all( [
+    ...Array.from( fileTargets.entries() ).map( checkWith( httpFetch, { timeoutMs } ) ),
+    ...Array.from( iframeTargets.entries() ).map( checkWith( browserFetch, { timeoutMs, waitUntil: "domcontentloaded", blockSubresources: true } ) ),
+  ] );
 
   return issues;
 }

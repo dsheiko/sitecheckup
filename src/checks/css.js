@@ -1,6 +1,8 @@
 "use strict";
 
-const browserFetch = require( "../lib/browserFetch" );
+const browserFetch = require( "../lib/browserFetch" ),
+      httpFetch = require( "../lib/httpFetch" ),
+      { confidenceForStatus } = require( "../lib/classify" );
 
 async function fetchCssText( pagePool, url, timeoutMs ) {
   return pagePool.withPage( async ( page ) => {
@@ -50,7 +52,7 @@ async function checkCss( pages, pagePool, opts = {} ) {
 
     if ( !result.ok ) {
       for ( const pageUrl of referencingPages ) {
-        issues.push( { category: "css", severity: "error", page: pageUrl, target: cssUrl, message: `Stylesheet failed to load: ${ result.status || result.error }`, meta: { status: result.status } } );
+        issues.push( { category: "css", severity: "error", page: pageUrl, target: cssUrl, message: `Stylesheet failed to load: ${ result.status || result.error }`, confidence: confidenceForStatus( result.status ), meta: { status: result.status } } );
       }
       return;
     }
@@ -63,11 +65,14 @@ async function checkCss( pages, pagePool, opts = {} ) {
   } ) );
 
   await Promise.all( Array.from( referencedAssets.entries() ).map( async ( [ assetUrl, { cssUrl, pages: referencingPages } ] ) => {
-    const result = await browserFetch( pagePool, assetUrl, { timeoutMs, waitUntil: "domcontentloaded", blockSubresources: true } );
+    // Not browserFetch: fonts referenced via @font-face have no browser-native viewer, so
+    // headless Chrome treats navigating to them as a download and aborts — a plain HTTP
+    // request avoids that false "missing asset" entirely.
+    const result = await httpFetch( pagePool, assetUrl, { timeoutMs } );
 
     if ( !result.ok ) {
       for ( const pageUrl of referencingPages ) {
-        issues.push( { category: "css", severity: "error", page: pageUrl, target: assetUrl, message: `Stylesheet ${ cssUrl } references missing asset: ${ assetUrl }`, meta: { status: result.status } } );
+        issues.push( { category: "css", severity: "error", page: pageUrl, target: assetUrl, message: `Stylesheet ${ cssUrl } references missing asset: ${ assetUrl }`, confidence: confidenceForStatus( result.status ), meta: { status: result.status } } );
       }
     }
   } ) );

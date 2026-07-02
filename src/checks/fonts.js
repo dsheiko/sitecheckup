@@ -1,6 +1,7 @@
 "use strict";
 
-const browserFetch = require( "../lib/browserFetch" );
+const httpFetch = require( "../lib/httpFetch" ),
+      { confidenceForStatus } = require( "../lib/classify" );
 
 async function checkFonts( pages, pagePool, opts = {} ) {
   const { timeoutMs = 15000 } = opts,
@@ -16,10 +17,10 @@ async function checkFonts( pages, pagePool, opts = {} ) {
   }
 
   await Promise.all( Array.from( targets.entries() ).map( async ( [ url, referencingPages ] ) => {
-    const result = await browserFetch( pagePool, url, { timeoutMs, waitUntil: "domcontentloaded", blockSubresources: true } );
+    const result = await httpFetch( pagePool, url, { timeoutMs } );
     if ( !result.ok ) {
       for ( const pageUrl of referencingPages ) {
-        issues.push( { category: "fonts", severity: "error", page: pageUrl, target: url, message: `Font failed to load: ${ result.status || result.error }`, meta: { status: result.status } } );
+        issues.push( { category: "fonts", severity: "error", page: pageUrl, target: url, message: `Font failed to load: ${ result.status || result.error }`, confidence: confidenceForStatus( result.status ), meta: { status: result.status } } );
       }
     }
   } ) );

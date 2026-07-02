@@ -1,13 +1,14 @@
 {
-  "name": "static-site-validator",
+  "name": "sitecheckup",
   "version": "1.0.0",
-  "description": "Crawl a deployed static site and validate that pages, links, images, video embeds, CSS, JS, fonts, favicons, Open Graph tags, canonicals and other resources are working as expected.",
+  "description": "Crawl a deployed website and check that pages, links, images, video embeds, CSS, JS, fonts, favicons, Open Graph tags, canonicals and other resources are working as expected.",
   "keywords": [
-    "static-site",
-    "validator",
+    "site-checker",
+    "health-check",
     "link-checker",
     "crawler",
     "puppeteer",
+    "post-deploy",
     "hugo",
     "jekyll",
     "eleventy",
@@ -17,19 +18,19 @@
     "nuxt",
     "sveltekit"
   ],
-  "homepage": "https://github.com/dsheiko/static-site-validator#readme",
+  "homepage": "https://github.com/dsheiko/sitecheckup#readme",
   "bugs": {
-    "url": "https://github.com/dsheiko/static-site-validator/issues"
+    "url": "https://github.com/dsheiko/sitecheckup/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/dsheiko/static-site-validator.git"
+    "url": "git+https://github.com/dsheiko/sitecheckup.git"
   },
   "license": "MIT",
   "author": "Dmitry Sheiko",
   "main": "index.js",
   "bin": {
-    "static-site-validator": "./index.js"
+    "sitecheckup": "./index.js"
   },
   "files": [
     "index.js",

@@ -100,7 +100,7 @@ async function main( startUrl, opts ) {
 
     if ( bar ) { bar.stop(); }
 
-    printReport( result );
+    printReport( result, { jsonFile, htmlFile } );
 
     if ( jsonFile ) {
       writeJsonReport( jsonFile, result );
@@ -128,7 +128,7 @@ async function main( startUrl, opts ) {
 }
 
 if ( isTTY ) {
-  console.log( `${ name }@${ version } – A Static Site Integrity Validator\n` );
+  console.log( `${ name }@${ version } – A post-deploy site integrity checker\n` );
 }
 
 if ( argv._.length === 1 ) {
