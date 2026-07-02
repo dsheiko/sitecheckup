@@ -1,11 +1,14 @@
 "use strict";
 
 class PagePool {
-  constructor( browser, concurrency = 2 ) {
+  constructor( browser, concurrency = 2, opts = {} ) {
     this.browser = browser;
     this.concurrency = Math.max( 1, concurrency );
     this.active = 0;
     this.waiters = [];
+    this.onProgress = opts.onProgress || ( () => {} );
+    this.total = 0;
+    this.completed = 0;
   }
 
   async acquireSlot() {
@@ -23,7 +26,9 @@ class PagePool {
     if ( next ) { next(); }
   }
 
-  async withPage( fn ) {
+  async withPage( fn, label ) {
+    this.total++;
+    this.onProgress( { completed: this.completed, total: this.total, label } );
     await this.acquireSlot();
     let page = null;
     try {
@@ -34,6 +39,8 @@ class PagePool {
         try { await page.close(); } catch ( e ) { /* already closed */ }
       }
       this.releaseSlot();
+      this.completed++;
+      this.onProgress( { completed: this.completed, total: this.total, label } );
     }
   }
 }

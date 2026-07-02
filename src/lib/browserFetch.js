@@ -58,7 +58,7 @@ async function browserFetch( pagePool, url, options = {} ) {
         redirected: false,
       };
     }
-  } );
+  }, url );
 }
 
 module.exports = browserFetch;

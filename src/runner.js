@@ -32,7 +32,7 @@ async function run( browser, startUrl, opts = {} ) {
   const {
           depth, concurrency = 2, maxPages, timeout = 15, waitMs = 0,
           external = true, only = [], skip = [],
-          onCrawlProgress = () => {}, onPhaseChange = () => {},
+          onCrawlProgress = () => {}, onPhaseChange = () => {}, onCheckProgress = () => {},
         } = opts,
         startTime = Date.now(),
         categories = resolveCategories( { only, skip } ),
@@ -46,7 +46,7 @@ async function run( browser, startUrl, opts = {} ) {
 
   onPhaseChange( "checks" );
 
-  const pagePool = new PagePool( browser, concurrency ),
+  const pagePool = new PagePool( browser, concurrency, { onProgress: onCheckProgress } ),
         issues = [],
         asyncTasks = [];
 

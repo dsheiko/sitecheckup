@@ -87,9 +87,18 @@ async function main( startUrl, opts ) {
         if ( phase === "checks" && bar ) {
           bar.stop();
           if ( isTTY ) { console.log( "\nrunning validation checks...\n" ); }
+          bar.start( 1, 0, { url: "" } );
+        }
+      },
+      onCheckProgress: ( { completed, total, label } ) => {
+        if ( bar ) {
+          bar.setTotal( total );
+          bar.update( completed, { url: label ? truncateUrl( label ) : "" } );
         }
       },
     } );
+
+    if ( bar ) { bar.stop(); }
 
     printReport( result );
 

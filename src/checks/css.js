@@ -14,7 +14,7 @@ async function fetchCssText( pagePool, url, timeoutMs ) {
     } catch ( e ) {
       return { ok: false, status: null, text: null, error: e.message };
     }
-  } );
+  }, url );
 }
 
 function extractUrls( cssText, baseUrl ) {
