@@ -1,0 +1,41 @@
+"use strict";
+
+class PagePool {
+  constructor( browser, concurrency = 2 ) {
+    this.browser = browser;
+    this.concurrency = Math.max( 1, concurrency );
+    this.active = 0;
+    this.waiters = [];
+  }
+
+  async acquireSlot() {
+    if ( this.active < this.concurrency ) {
+      this.active++;
+      return;
+    }
+    await new Promise( ( resolve ) => this.waiters.push( resolve ) );
+    this.active++;
+  }
+
+  releaseSlot() {
+    this.active--;
+    const next = this.waiters.shift();
+    if ( next ) { next(); }
+  }
+
+  async withPage( fn ) {
+    await this.acquireSlot();
+    let page = null;
+    try {
+      page = await this.browser.newPage();
+      return await fn( page );
+    } finally {
+      if ( page ) {
+        try { await page.close(); } catch ( e ) { /* already closed */ }
+      }
+      this.releaseSlot();
+    }
+  }
+}
+
+module.exports = PagePool;

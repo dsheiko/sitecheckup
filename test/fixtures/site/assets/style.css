@@ -1,0 +1,8 @@
+body {
+  background: url(missing-bg.png);
+}
+
+@font-face {
+  font-family: "Custom";
+  src: url(fonts/missing-font.woff2) format("woff2");
+}

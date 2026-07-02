@@ -1,0 +1,51 @@
+"use strict";
+
+const { normalizeLink, getFragment, isSameOrigin, isHttpUrl } = require( "../lib/urls" );
+
+const NON_NAVIGATIONAL = /^(mailto:|tel:|javascript:|#)/i;
+
+function checkLinks( pages, origin ) {
+  const issues = [],
+        seenPairs = new Set();
+
+  for ( const [ pageUrl, record ] of pages ) {
+    if ( record.error || !record.links ) { continue; }
+
+    for ( const link of record.links ) {
+      const raw = link.raw || "";
+
+      if ( !raw || NON_NAVIGATIONAL.test( raw ) ) { continue; }
+
+      if ( !link.resolved ) {
+        issues.push( { category: "links", severity: "error", page: pageUrl, target: raw, message: `Malformed URL: ${ raw }`, meta: {} } );
+        continue;
+      }
+
+      if ( !isHttpUrl( link.resolved ) || !isSameOrigin( link.resolved, origin ) ) { continue; }
+
+      const dedupeKey = `${ pageUrl }|${ link.resolved }`;
+      if ( seenPairs.has( dedupeKey ) ) { continue; }
+      seenPairs.add( dedupeKey );
+
+      const targetKey = normalizeLink( link.resolved ),
+            fragment = getFragment( link.resolved ),
+            targetRecord = pages.get( targetKey );
+
+      if ( !targetRecord ) { continue; }
+
+      if ( targetRecord.error || ( targetRecord.status && targetRecord.status !== 200 ) ) {
+        const label = targetRecord.status || "unreachable";
+        issues.push( { category: "links", severity: "error", page: pageUrl, target: targetKey, message: `Broken internal link (${ label })`, meta: { status: targetRecord.status } } );
+        continue;
+      }
+
+      if ( fragment && targetRecord.anchorIds && !targetRecord.anchorIds.includes( fragment ) ) {
+        issues.push( { category: "links", severity: "error", page: pageUrl, target: `${ targetKey }#${ fragment }`, message: `Anchor missing: #${ fragment }`, meta: { fragment } } );
+      }
+    }
+  }
+
+  return issues;
+}
+
+module.exports = checkLinks;

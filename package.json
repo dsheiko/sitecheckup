@@ -1,0 +1,50 @@
+{
+  "name": "static-site-validator",
+  "version": "1.0.0",
+  "description": "Crawl a deployed static site and validate that pages, links, images, video embeds, CSS, JS, fonts, favicons, Open Graph tags, canonicals and other resources are working as expected.",
+  "keywords": [
+    "static-site",
+    "validator",
+    "link-checker",
+    "crawler",
+    "puppeteer",
+    "hugo",
+    "jekyll",
+    "eleventy",
+    "gatsby",
+    "next",
+    "astro",
+    "nuxt",
+    "sveltekit"
+  ],
+  "homepage": "https://github.com/dsheiko/static-site-validator#readme",
+  "bugs": {
+    "url": "https://github.com/dsheiko/static-site-validator/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dsheiko/static-site-validator.git"
+  },
+  "license": "MIT",
+  "author": "Dmitry Sheiko",
+  "main": "index.js",
+  "bin": {
+    "static-site-validator": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "src"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "cli-progress": "^3.12.0",
+    "minimist": "^1.2.8",
+    "puppeteer": "^25.3.0"
+  }
+}
