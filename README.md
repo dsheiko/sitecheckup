@@ -1,3 +1,5 @@
+![sitecheckup](./sitescheckup.webp)
+
 # sitecheckup
 
 A command-line tool for checking the integrity of a deployed website. It crawls the
