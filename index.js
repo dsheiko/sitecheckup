@@ -86,7 +86,7 @@ async function main( startUrl, opts ) {
       onPhaseChange: ( phase ) => {
         if ( phase === "checks" && bar ) {
           bar.stop();
-          if ( isTTY ) { console.log( "running validation checks..." ); }
+          if ( isTTY ) { console.log( "\nrunning validation checks...\n" ); }
         }
       },
     } );
