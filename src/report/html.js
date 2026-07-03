@@ -106,8 +106,8 @@ function writeHtmlReport( filePath, { issues, performance, meta } ) {
   .summary .errors { background: #ffebe9; color: #cf222e; }
   .summary .warnings { background: #fff8c5; color: #9a6700; }
   .summary .info { background: #ddf4ff; color: #0969da; }
-  table { width: 100%; border-collapse: collapse; margin-bottom: 2rem; }
-  th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid #d0d7de; font-size: 0.9rem; }
+  table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-bottom: 2rem; }
+  th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid #d0d7de; font-size: 0.9rem; overflow-wrap: break-word; }
   th { background: #f6f8fa; }
   .url { font-family: ui-monospace, monospace; word-break: break-all; }
   .context { margin-top: 0.35rem; font-size: 0.8rem; color: #57606a; font-style: italic; }
@@ -151,6 +151,10 @@ function writeHtmlReport( filePath, { issues, performance, meta } ) {
   <h2>Patterns</h2>
   <p class="meta">${ sortedPatterns.length } group${ sortedPatterns.length === 1 ? "" : "s" } of distinct issues that share the same URL/message shape (e.g. one bug across many slugs) &mdash; a likely single root cause each</p>
   <table>
+    <colgroup>
+      <col style="width: 6%"><col style="width: 8%"><col style="width: 10%">
+      <col style="width: 8%"><col style="width: 6%"><col style="width: 31%"><col style="width: 31%">
+    </colgroup>
     <thead><tr><th>Severity</th><th>Confidence</th><th>Category</th><th>Distinct issues</th><th>Pages</th><th>Target pattern</th><th>Message pattern</th></tr></thead>
     <tbody>${ renderPatternRows( sortedPatterns ) }</tbody>
   </table>` : "" }
@@ -159,6 +163,10 @@ function writeHtmlReport( filePath, { issues, performance, meta } ) {
   <p class="meta">${ sortedGroups.length } distinct issue${ sortedGroups.length === 1 ? "" : "s" } across ${ issues.length } occurrence${ issues.length === 1 ? "" : "s" }</p>
   ${ sortedGroups.length === 0 ? "<p>No issues found.</p>" : `
   <table>
+    <colgroup>
+      <col style="width: 7%"><col style="width: 9%"><col style="width: 11%">
+      <col style="width: 7%"><col style="width: 33%"><col style="width: 33%">
+    </colgroup>
     <thead><tr><th>Severity</th><th>Confidence</th><th>Category</th><th>Pages</th><th>Example page</th><th>Message</th></tr></thead>
     <tbody>${ renderIssueRows( sortedGroups ) }</tbody>
   </table>` }

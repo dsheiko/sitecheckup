@@ -1,6 +1,6 @@
 {
   "name": "sitecheckup",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Crawl a deployed website and check that pages, links, images, video embeds, CSS, JS, fonts, favicons, Open Graph tags, canonicals and other resources are working as expected.",
   "keywords": [
     "site-checker",
