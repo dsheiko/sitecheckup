@@ -18,7 +18,7 @@ function checkLinks( pages, origin ) {
       if ( !raw || NON_NAVIGATIONAL.test( raw ) ) { continue; }
 
       if ( !link.resolved ) {
-        issues.push( { category: "links", severity: "error", page: pageUrl, target: raw, message: `Malformed URL: ${ raw }`, confidence: "high", meta: { snippet: link.text, html: link.html } } );
+        issues.push( { category: "links", severity: "error", page: pageUrl, target: raw, message: `Malformed URL: ${ raw }`, confidence: "high", scope: "site", meta: { snippet: link.text, html: link.html } } );
         continue;
       }
 
@@ -43,6 +43,7 @@ function checkLinks( pages, origin ) {
           target: targetKey,
           message: `Broken internal link (${ label })`,
           confidence: confidenceForStatus( targetRecord.status ),
+          scope: "site",
           meta: { status: targetRecord.status, snippet: link.text, html: link.html },
         } );
         continue;
@@ -56,6 +57,7 @@ function checkLinks( pages, origin ) {
           target: `${ targetKey }#${ fragment }`,
           message: `Anchor missing: #${ fragment }`,
           confidence: "high",
+          scope: "site",
           meta: { fragment, snippet: link.text, html: link.html },
         } );
       }

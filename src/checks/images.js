@@ -1,6 +1,7 @@
 "use strict";
 
-const browserFetch = require( "../lib/browserFetch" ),
+const httpFetch = require( "../lib/httpFetch" ),
+      { isHttpUrl } = require( "../lib/urls" ),
       { confidenceForStatus } = require( "../lib/classify" );
 
 async function checkImages( pages, pagePool, opts = {} ) {
@@ -29,13 +30,18 @@ async function checkImages( pages, pagePool, opts = {} ) {
         continue;
       }
 
+      // data:/blob: images are embedded inline, not fetched over the network — there's
+      // nothing to request, so skip them instead of feeding them to httpFetch (which
+      // throws trying to open an HTTP connection to a data URI).
+      if ( !isHttpUrl( img.resolved ) ) { continue; }
+
       if ( !targets.has( img.resolved ) ) { targets.set( img.resolved, [] ); }
       targets.get( img.resolved ).push( pageUrl );
     }
   }
 
   await Promise.all( Array.from( targets.entries() ).map( async ( [ url, referencingPages ] ) => {
-    const result = await browserFetch( pagePool, url, { timeoutMs, waitUntil: "domcontentloaded", blockSubresources: true } );
+    const result = await httpFetch( pagePool, url, { timeoutMs } );
 
     for ( const pageUrl of referencingPages ) {
       if ( !result.ok ) {

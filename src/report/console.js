@@ -1,11 +1,12 @@
 "use strict";
 
 const { truncateUrl } = require( "../lib/urls" ),
-      groupIssues = require( "../lib/groupIssues" );
+      groupIssues = require( "../lib/groupIssues" ),
+      { formatBytes } = require( "../lib/format" );
 
 const CATEGORY_ORDER = [
         "http", "links", "external-links", "images", "video",
-        "css", "javascript", "fonts", "icons", "opengraph", "canonical", "embeds",
+        "css", "javascript", "fonts", "icons", "opengraph", "canonical", "embeds", "performance",
       ],
 
       CATEGORY_LABELS = {
@@ -21,23 +22,10 @@ const CATEGORY_ORDER = [
         opengraph: "Open Graph assets",
         canonical: "Canonical URLs",
         embeds: "Embedded resources",
+        performance: "Performance",
       },
 
       SEVERITY_ICON = { error: "✗", warning: "⚠", info: "ℹ" };
-
-function formatBytes( bytes ) {
-  if ( !bytes ) { return "0 B"; }
-  const units = [ "B", "KB", "MB", "GB" ];
-  let value = bytes,
-      unitIndex = 0;
-
-  while ( value >= 1024 && unitIndex < units.length - 1 ) {
-    value /= 1024;
-    unitIndex++;
-  }
-
-  return `${ value.toFixed( unitIndex === 0 ? 0 : 1 ) } ${ units[ unitIndex ] }`;
-}
 
 function printPerformance( performance ) {
   console.log( "\nPerformance" );

@@ -13,7 +13,8 @@ const { test, before, after } = require( "node:test" ),
       checkExternalLinks = require( "../src/checks/externalLinks" ),
       checkImages = require( "../src/checks/images" ),
       checkCss = require( "../src/checks/css" ),
-      checkCanonical = require( "../src/checks/canonical" );
+      checkCanonical = require( "../src/checks/canonical" ),
+      computePerformance = require( "../src/checks/performance" );
 
 const FIXTURES_DIR = path.join( __dirname, "fixtures", "site" );
 
@@ -91,4 +92,19 @@ test( "checkCanonical flags the duplicate canonical tags on the docs page", () =
         duplicateIssue = issues.find( ( i ) => i.page === docsKey && /Duplicate canonical/.test( i.message ) );
   assert.ok( duplicateIssue );
   assert.equal( duplicateIssue.severity, "warning" );
+} );
+
+test( "computePerformance exposes a per-page breakdown and a deduplicated request count", () => {
+  const { metrics } = computePerformance( pages, origin );
+
+  assert.ok( Array.isArray( metrics.pages ) && metrics.pages.length > 0, "expected a non-empty per-page breakdown" );
+  assert.equal( metrics.pages.length, pages.size, "expected one entry per crawled page" );
+  assert.ok( metrics.pages.every( ( p ) => typeof p.bytes === "number" && typeof p.requestCount === "number" ) );
+
+  for ( let i = 1; i < metrics.pages.length; i++ ) {
+    assert.ok( metrics.pages[ i - 1 ].bytes >= metrics.pages[ i ].bytes, "expected pages sorted heaviest-first" );
+  }
+
+  assert.equal( typeof metrics.uniqueRequestCount, "number" );
+  assert.ok( metrics.uniqueRequestCount <= metrics.requestCount, "deduplicated count should never exceed the raw count" );
 } );

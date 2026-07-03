@@ -2,7 +2,8 @@
 
 const fs = require( "fs" ),
       groupIssues = require( "../lib/groupIssues" ),
-      { groupByPattern } = require( "../lib/groupPatterns" );
+      { groupByPattern } = require( "../lib/groupPatterns" ),
+      { formatBytes } = require( "../lib/format" );
 
 const CATEGORY_LABELS = {
   http: "HTTP integrity",
@@ -17,6 +18,7 @@ const CATEGORY_LABELS = {
   opengraph: "Open Graph assets",
   canonical: "Canonical URLs",
   embeds: "Embedded resources",
+  performance: "Performance",
 };
 
 function escapeHtml( value ) {
@@ -25,20 +27,6 @@ function escapeHtml( value ) {
     .replace( /</g, "&lt;" )
     .replace( />/g, "&gt;" )
     .replace( /"/g, "&quot;" );
-}
-
-function formatBytes( bytes ) {
-  if ( !bytes ) { return "0 B"; }
-  const units = [ "B", "KB", "MB", "GB" ];
-  let value = bytes,
-      unitIndex = 0;
-
-  while ( value >= 1024 && unitIndex < units.length - 1 ) {
-    value /= 1024;
-    unitIndex++;
-  }
-
-  return `${ value.toFixed( unitIndex === 0 ? 0 : 1 ) } ${ units[ unitIndex ] }`;
 }
 
 function renderConfidenceBadge( confidence ) {

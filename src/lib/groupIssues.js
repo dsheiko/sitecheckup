@@ -1,5 +1,7 @@
 "use strict";
 
+const { tierFor } = require( "./tier" );
+
 const SAMPLE_PAGES_LIMIT = 5;
 
 // Template-driven sites repeat the same bug (a dead social link in the footer, a
@@ -23,6 +25,14 @@ function groupIssues( issues ) {
         // protection commonly returns for pages that actually exist, so it needs a human
         // to verify before treating it as a real defect.
         confidence: issue.confidence || "high",
+        // See tier.js — collapses severity+confidence into one triage signal.
+        tier: tierFor( issue.severity, issue.confidence || "high" ),
+        // "site" means the target is crytek.com itself (however it's addressed —
+        // www, a subdomain, a stale non-www link); "external" is a genuine third
+        // party. Only "links" and "external-links" set this — a broken link back at
+        // your own domain is a very different problem than a dead third-party page,
+        // even though both can surface as the same severity/tier.
+        scope: issue.scope,
         message: issue.message,
         target: issue.target,
         meta: issue.meta,

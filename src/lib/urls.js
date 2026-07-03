@@ -36,7 +36,24 @@ const normalizeLink = ( link ) => link
 
       isSameOrigin = ( url, origin ) => toOrigin( url ) === origin,
 
-      isHttpUrl = ( url ) => /^https?:\/\//i.test( url );
+      isHttpUrl = ( url ) => /^https?:\/\//i.test( url ),
+
+      hostnameOf = ( url ) => {
+        try { return new URL( url ).hostname.toLowerCase().replace( /^www\./, "" ); } catch ( e ) { return null; }
+      },
+
+      // isSameOrigin is exact (protocol+host), so a link to "crytek.com" from a site
+      // crawled as "https://www.crytek.com" — or to "blog.crytek.com" — counts as a
+      // different origin and gets treated as external. It's still a different origin to
+      // fetch, but a defect there is self-inflicted rather than a third party's problem,
+      // so callers use this looser, www/subdomain-tolerant check to flag that distinction.
+      isSameSite = ( url, origin ) => {
+        const targetHost = hostnameOf( url ),
+              originHost = hostnameOf( origin );
+
+        if ( !targetHost || !originHost ) { return false; }
+        return targetHost === originHost || targetHost.endsWith( `.${ originHost }` ) || originHost.endsWith( `.${ targetHost }` );
+      };
 
 module.exports = {
   normalizeLink,
@@ -46,4 +63,6 @@ module.exports = {
   toOrigin,
   isSameOrigin,
   isHttpUrl,
+  hostnameOf,
+  isSameSite,
 };

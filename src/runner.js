@@ -67,8 +67,10 @@ async function run( browser, startUrl, opts = {} ) {
   const asyncResults = await Promise.all( asyncTasks );
   for ( const result of asyncResults ) { issues.push( ...result ); }
 
-  const performance = computePerformance( pages ),
+  const { metrics: performance, issues: performanceIssues } = computePerformance( pages, origin ),
         elapsedSeconds = ( ( Date.now() - startTime ) / 1000 ).toFixed( 1 );
+
+  issues.push( ...performanceIssues );
 
   return {
     issues,

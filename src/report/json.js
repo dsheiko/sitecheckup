@@ -4,9 +4,24 @@ const fs = require( "fs" ),
       groupIssues = require( "../lib/groupIssues" ),
       { groupByPattern } = require( "../lib/groupPatterns" );
 
+// Ties tier to a sort rank so "action" issues surface first regardless of how many
+// pages they hit — a single dead link matters more than 90 pages of a cosmetic redirect.
+const TIER_RANK = { action: 0, review: 1, noise: 2 },
+
+      // Within the same tier, a broken link back at crytek.com itself outranks a dead
+      // third-party page — it's the same severity, but one is our own bug and the other
+      // is someone else's page rotting. Issues without a meaningful scope (most
+      // categories aren't about links at all) sort as if "external", i.e. unaffected.
+      SCOPE_RANK = { site: 0, external: 1 },
+
+      byPriority = ( pageCountKey ) => ( a, b ) =>
+        TIER_RANK[ a.tier ] - TIER_RANK[ b.tier ] ||
+        ( SCOPE_RANK[ a.scope ] ?? 1 ) - ( SCOPE_RANK[ b.scope ] ?? 1 ) ||
+        b[ pageCountKey ] - a[ pageCountKey ];
+
 function writeJsonReport( filePath, { issues, performance, meta } ) {
-  const groups = groupIssues( issues ),
-        patterns = groupByPattern( groups ).sort( ( a, b ) => b.totalPageCount - a.totalPageCount );
+  const groups = groupIssues( issues ).sort( byPriority( "pageCount" ) ),
+        patterns = groupByPattern( groups ).sort( byPriority( "totalPageCount" ) );
 
   const report = {
     meta,
@@ -28,6 +43,18 @@ function writeJsonReport( filePath, { issues, performance, meta } ) {
       highConfidenceIssues: groups.filter( ( g ) => g.confidence === "high" ).length,
       lowConfidenceIssues: groups.filter( ( g ) => g.confidence === "low" ).length,
       patternCount: patterns.length,
+      // See lib/tier.js. actionIssues is the number worth triaging; noiseIssues is safe
+      // to ignore by default (e.g. a rebrand redirect that still works); reviewIssues
+      // sits in between because the signal itself is unconfirmed (bot-blocked statuses).
+      actionIssues: groups.filter( ( g ) => g.tier === "action" ).length,
+      reviewIssues: groups.filter( ( g ) => g.tier === "review" ).length,
+      noiseIssues: groups.filter( ( g ) => g.tier === "noise" ).length,
+      // "links" is always scope:"site" by construction (it only checks same-origin
+      // targets), so this counts external-links entries that turned out to point back
+      // at crytek.com anyway (a bare, www, or subdomain variant) — the case that used to
+      // hide indistinguishably among third-party dead links.
+      siteIssues: groups.filter( ( g ) => g.scope === "site" ).length,
+      selfReferentialExternalLinks: groups.filter( ( g ) => g.category === "external-links" && g.scope === "site" ).length,
     },
     issues: groups,
     patterns,

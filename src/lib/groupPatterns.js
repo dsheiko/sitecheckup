@@ -1,5 +1,7 @@
 "use strict";
 
+const { tierFor } = require( "./tier" );
+
 const EXAMPLES_LIMIT = 3;
 
 const URL_IN_TEXT_RE = /https?:\/\/[^\s)]+/g;
@@ -66,6 +68,11 @@ function groupByPattern( groups ) {
         category: group.category,
         severity: group.severity,
         confidence: group.confidence,
+        tier: group.tier,
+        // targetTemplate keeps the host verbatim (only the path/query is templated), so
+        // every group folded into this pattern shares the same host and therefore the
+        // same scope — no "mixed" case needed here, unlike confidence.
+        scope: group.scope,
         messageTemplate,
         targetTemplate,
         occurrenceCount: 0,
@@ -82,6 +89,12 @@ function groupByPattern( groups ) {
     if ( pattern.examples.length < EXAMPLES_LIMIT ) {
       pattern.examples.push( { target: group.target, message: group.message, pageCount: group.pageCount, pages: group.pages } );
     }
+  }
+
+  // Computed last, since a pattern's confidence can still turn to "mixed" on any
+  // iteration above — tier must reflect the final confidence, not a partial one.
+  for ( const pattern of patterns.values() ) {
+    pattern.tier = tierFor( pattern.severity, pattern.confidence );
   }
 
   // A pattern that only ever matched one distinct issue isn't collapsing anything —
